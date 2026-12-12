@@ -1,5 +1,58 @@
 on: [push, pull_request, workflow_dispatch]
 
 jobs:
+  date:
+    runs-on: ubuntu-latest
+    outputs:
+      date: ${{ steps.date.outputs.date }}
+    steps:
+      - id: date
+        run: echo "date=$(TZ=Europe/Berlin date +%F)" >> "$GITHUB_OUTPUT"
+
   build:
     uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@main
+    with:
+      archive_name: forager-firmware
+
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          pipx install keymap-drawer==0.23.0
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+
+      - name: Draw layout
+        run: |
+          mkdir -p out
+          keymap parse -c 10 -z config/forager.keymap > out/forager.yaml
+          # info.json describes 3 thumb keys per side, the keymap uses 2 -> explicit split ortho layout
+          keymap draw --ortho-layout '{split: true, rows: 3, columns: 5, thumbs: 2}' out/forager.yaml > out/forager.svg
+          rsvg-convert --zoom 2 --background-color white out/forager.svg > out/forager_layout.png
+          {
+            echo '<!DOCTYPE html>'
+            echo '<html lang="en"><head><meta charset="utf-8"><title>Forager layout</title></head>'
+            echo '<body style="background:#fff">'
+            cat out/forager.svg
+            echo '</body></html>'
+          } > out/forager_layout.html
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forager-layout
+          path: |
+            out/forager_layout.html
+            out/forager_layout.png
+
+  package:
+    runs-on: ubuntu-latest
+    needs: [date, build, draw]
+    steps:
+      - uses: actions/upload-artifact/merge@v4
+        with:
+          name: ${{ needs.date.outputs.date }}_forager
+          pattern: forager-*
+          delete-merged: true
