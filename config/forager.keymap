@@ -325,7 +325,6 @@
     combos {
         compatible = "zmk,combos";
 
-        COMBO(esc,           &kp ESCAPE,            0 1)
         COMBO(lbrace,        &kp LEFT_BRACE,        3 4)
         COMBO(rbrace,        &kp RIGHT_BRACE,       5 6)
         COMBO(word_bspc,     &kp LC(BACKSPACE),     8 9)
@@ -341,5 +340,6 @@
         COMBO(squote,        &sqsp,                 26 27)
         COMBO(enter,         &kp ENTER,             28 29)
         // Tab-Combo (A+S) entfernt -> TAB liegt jetzt auf NAV + A
+        // NEU: Esc-Combo (Q+W) entfernt -> ESC liegt auf NAV + Q
     };
 };
